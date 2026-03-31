@@ -140,18 +140,30 @@ exports.detectItems = async (req, res) => {
       For each distinct item:
       1. Identify the item name
       2. Count how many instances of this item are present
+      3. Identify the category
 
       INSTRUCTIONS:
       - Focus only on grocery items, food products, and household goods
       - Be specific with item descriptions (e.g., "Red Apple" not just "Apple")
       - Count items accurately, including multiples of the same item
       - When multiple similar items are in a package, count the package as 1 item
+      - Correctly categorize items:
+        * Fruits: apples, bananas, oranges, berries, grapes, etc.
+        * Vegetables: carrots, lettuce, tomatoes, onions, etc.
+        * Dairy: milk, cheese, yogurt, butter, eggs, etc.
+        * Meat: chicken, beef, pork, fish, etc.
+        * Bakery: bread, pastries, cakes, etc.
+        * Beverages: water, juice, soda, coffee, tea, etc.
+        * Pantry: rice, pasta, canned goods, cereals, etc.
+        * Household: cleaning supplies, paper products, etc.
+      - IMPORTANT: Eggs are DAIRY products, NOT fruits!
       
       FORMAT YOUR RESPONSE AS A VALID JSON ARRAY ONLY:
       [
         {
           "itemName": "Item Name",
           "count": number,
+          "category": "Category",
           "timestamp": "${new Date().toISOString()}"
         }
       ]
@@ -280,23 +292,33 @@ exports.detectFreshness = async (req, res) => {
       const model = genAI.getGenerativeModel({ model: modelName });
 
       const prompt = `
-      You are a produce freshness expert. Analyze this image and identify all fresh produce items like fruits and vegetables.
+      You are a food freshness expert. Analyze this image and identify all perishable food items including fruits, vegetables, dairy, eggs, meat, and other fresh products.
 
-      For each produce item:
-      1. Identify the specific type (e.g., "Gala Apple" rather than just "Apple")
+      For each perishable item:
+      1. Identify the specific type (e.g., "Gala Apple" rather than just "Apple", "Brown Eggs" rather than just "Eggs")
       2. Assess its current freshness state in detail
       3. Provide an estimate of remaining shelf life in days
+      4. Identify the category
       
       ASSESSMENT GUIDELINES:
       - Be detailed in your freshness assessment (color, texture, visible signs)
       - Provide specific shelf life estimates (e.g., "3-4 days" not "a few days")
-      - Consider normal storage conditions
-      - If produce appears overripe, note this clearly
+      - Consider normal storage conditions (refrigerated for dairy/eggs/meat)
+      - If item appears overripe or spoiled, note this clearly
+      - Correctly categorize items:
+        * Fruits: apples, bananas, oranges, berries, etc.
+        * Vegetables: carrots, lettuce, tomatoes, etc.
+        * Dairy: milk, cheese, yogurt, butter, etc.
+        * Eggs: chicken eggs, duck eggs, quail eggs (separate category from fruits!)
+        * Meat: chicken, beef, pork, fish, etc.
+        * Bakery: bread, pastries, etc.
+      - IMPORTANT: Eggs are NOT fruits! Eggs are a separate protein/dairy category.
       
       FORMAT YOUR RESPONSE AS A VALID JSON ARRAY ONLY:
       [
         {
-          "produce": "Produce Type",
+          "produce": "Item Type",
+          "category": "Category",
           "freshness": "Detailed freshness assessment",
           "expectedLifespan": "X days",
           "timestamp": "${new Date().toISOString()}"
@@ -304,7 +326,7 @@ exports.detectFreshness = async (req, res) => {
       ]
       
       DO NOT include any explanatory text or markdown formatting - ONLY the JSON array.
-      If no fresh produce is found, return an empty array [].
+      If no perishable food items are found, return an empty array [].
       `;
 
       console.log(
